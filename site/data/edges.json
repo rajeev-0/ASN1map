@@ -2869,7 +2869,7 @@
  },
  {
   "source": "PKIXCMP-2023.PKIStatusInfo",
-  "target": "PKIFailureInfo",
+  "target": "PKIXCMP-2023.PKIFailureInfo",
   "field": "failInfo",
   "optional": true
  },
@@ -4045,8 +4045,44 @@
  },
  {
   "source": "PKIXTSP.PKIStatusInfo",
-  "target": "PKIFailureInfo",
+  "target": "PKIXTSP.PKIFailureInfo",
   "field": "failInfo",
+  "optional": true
+ },
+ {
+  "source": "TimeStampToken",
+  "target": "ContentInfo",
+  "field": "(alias)",
+  "optional": false
+ },
+ {
+  "source": "TSTInfo",
+  "target": "TSAPolicyId",
+  "field": "policy",
+  "optional": false
+ },
+ {
+  "source": "TSTInfo",
+  "target": "MessageImprint",
+  "field": "messageImprint",
+  "optional": false
+ },
+ {
+  "source": "TSTInfo",
+  "target": "Accuracy",
+  "field": "accuracy",
+  "optional": true
+ },
+ {
+  "source": "TSTInfo",
+  "target": "GeneralName",
+  "field": "tsa",
+  "optional": true
+ },
+ {
+  "source": "TSTInfo",
+  "target": "Extensions",
+  "field": "extensions",
   "optional": true
  },
  {
@@ -5479,6 +5515,20 @@
   "source": "ContentInfo",
   "target": "AuthenticatedData",
   "field": "content (by contentType)",
+  "optional": false,
+  "implicit": true
+ },
+ {
+  "source": "TimeStampToken",
+  "target": "SignedData",
+  "field": "content (SignedData)",
+  "optional": false,
+  "implicit": true
+ },
+ {
+  "source": "SignedData",
+  "target": "TSTInfo",
+  "field": "eContent (id-ct-TSTInfo)",
   "optional": false,
   "implicit": true
  }
