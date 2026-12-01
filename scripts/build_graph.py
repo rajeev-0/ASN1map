@@ -218,6 +218,13 @@ def main():
         if t in nodes:
             edges.append({"source": "ContentInfo", "target": t, "field": "content (by contentType)",
                           "optional": False, "implicit": True})
+    # RFC 3161: TimeStampToken is a ContentInfo carrying SignedData whose eContent is TSTInfo
+    if "TimeStampToken" in nodes and "SignedData" in nodes:
+        edges.append({"source": "TimeStampToken", "target": "SignedData", "field": "content (SignedData)",
+                      "optional": False, "implicit": True})
+    if "SignedData" in nodes and "TSTInfo" in nodes:
+        edges.append({"source": "SignedData", "target": "TSTInfo", "field": "eContent (id-ct-TSTInfo)",
+                      "optional": False, "implicit": True})
     # dedupe edges
     seen, uniq = set(), []
     for e in edges:

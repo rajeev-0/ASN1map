@@ -606,7 +606,8 @@
    "ContentCollection",
    "ContentWithAttributes",
    "EncryptedPOP",
-   "TaggedContentInfo"
+   "TaggedContentInfo",
+   "TimeStampToken"
   ]
  },
  {
@@ -688,7 +689,8 @@
   ],
   "source": "  SignedData ::= SEQUENCE {\n      version CMSVersion,\n      digestAlgorithms SET OF DigestAlgorithmIdentifier,\n      encapContentInfo EncapsulatedContentInfo,\n      certificates [0] IMPLICIT CertificateSet OPTIONAL,\n      crls [1] IMPLICIT RevocationInfoChoices OPTIONAL,\n      signerInfos SignerInfos }",
   "usedBy": [
-   "ContentInfo"
+   "ContentInfo",
+   "TimeStampToken"
   ]
  },
  {
@@ -5560,6 +5562,7 @@
    "TBSCertificate",
    "TBSCertificateChangeInfo",
    "TBSRequest",
+   "TSTInfo",
    "TimeStampReq",
    "TrustAnchorChangeInfo",
    "TrustAnchorInfo"
@@ -10183,6 +10186,7 @@
    "SinglePubInfo",
    "SvceAuthInfo",
    "TBSRequest",
+   "TSTInfo",
    "Target",
    "TargetCert"
   ]
@@ -12434,7 +12438,7 @@
   ]
  },
  {
-  "id": "PKIFailureInfo",
+  "id": "PKIXCMP-2023.PKIFailureInfo",
   "name": "PKIFailureInfo",
   "kind": "BIT STRING",
   "module": "PKIXCMP-2023",
@@ -12445,8 +12449,7 @@
   "fields": [],
   "source": "   PKIFailureInfo ::= BIT STRING {\n   -- since we can fail in more than one way!\n   -- More codes may be added in the future if/when required.\n       badAlg              (0),\n       -- unrecognized or unsupported algorithm identifier\n       badMessageCheck     (1),\n       -- integrity check failed (e.g., signature did not verify)\n       badRequest          (2),\n       -- transaction not permitted or supported\n       badTime             (3),\n       -- messageTime was not sufficiently close to the system time,\n       -- as defined by local policy\n       badCertId           (4),\n       -- no certificate could be found matching the provided criteria\n       badDataFormat       (5),\n       -- the data submitted has the wrong format\n       wrongAuthority      (6),\n       -- the authority indicated in the request is different from the\n       -- one creating the response token\n       incorrectData       (7),\n       -- the requester's data is incorrect (for notary services)\n       missingTimeStamp    (8),\n       -- when the timestamp is missing but should be there\n       -- (by policy)\n       badPOP              (9),\n       -- the POP failed\n       certRevoked         (10),\n       -- the certificate has already been revoked\n       certConfirmed       (11),\n       -- the certificate has already been confirmed\n       wrongIntegrity      (12),\n       -- KEM ciphertext missing for MAC-based protection of response,\n       -- or not valid integrity of message received (password based\n       -- instead of signature or vice versa)\n       badRecipientNonce   (13),\n       -- not valid recipient nonce, either missing or wrong value\n       timeNotAvailable    (14),\n       -- the TSA's time source is not available\n       unacceptedPolicy    (15),\n       -- the requested TSA policy is not supported by the TSA\n       unacceptedExtension (16),\n       -- the requested extension is not supported by the TSA\n       addInfoNotAvailable (17),\n       -- the additional information requested could not be\n       -- understood or is not available\n       badSenderNonce      (18),\n       -- not valid sender nonce, either missing or wrong size\n       badCertTemplate     (19),\n       -- not valid cert. template or missing mandatory information\n       signerNotTrusted    (20),\n       -- signer of the message unknown or not trusted\n       transactionIdInUse  (21),\n       -- the transaction identifier is already in use\n       unsupportedVersion  (22),\n       -- the version of the message is not supported\n       notAuthorized       (23),\n       -- the sender was not authorized to make the preceding\n       -- request or perform the preceding action\n       systemUnavail       (24),\n       -- the request cannot be handled due to system unavailability\n       systemFailure       (25),\n       -- the request cannot be handled due to system failure\n       duplicateCertReq    (26)\n       -- certificate cannot be issued because a duplicate\n       -- certificate already exists\n   }",
   "usedBy": [
-   "PKIXCMP-2023.PKIStatusInfo",
-   "PKIXTSP.PKIStatusInfo"
+   "PKIXCMP-2023.PKIStatusInfo"
   ]
  },
  {
@@ -12488,9 +12491,9 @@
     "optional": true,
     "default": null,
     "targets": [
-     "PKIFailureInfo"
+     "PKIXCMP-2023.PKIFailureInfo"
     ],
-    "ref": "PKIFailureInfo"
+    "ref": "PKIXCMP-2023.PKIFailureInfo"
    }
   ],
   "source": "   PKIStatusInfo ::= SEQUENCE {\n       status        PKIStatus,\n       statusString  PKIFreeText     OPTIONAL,\n       failInfo      PKIFailureInfo  OPTIONAL }",
@@ -17997,6 +18000,7 @@
   ],
   "source": "MessageImprint ::= SEQUENCE  {\n     hashAlgorithm                AlgorithmIdentifier,\n     hashedMessage                OCTET STRING  }",
   "usedBy": [
+   "TSTInfo",
    "TimeStampReq"
   ]
  },
@@ -18012,6 +18016,7 @@
   "fields": [],
   "source": "TSAPolicyId ::= OBJECT IDENTIFIER",
   "usedBy": [
+   "TSTInfo",
    "TimeStampReq"
   ]
  },
@@ -18090,9 +18095,9 @@
     "optional": true,
     "default": null,
     "targets": [
-     "PKIFailureInfo"
+     "PKIXTSP.PKIFailureInfo"
     ],
-    "ref": "PKIFailureInfo"
+    "ref": "PKIXTSP.PKIFailureInfo"
    }
   ],
   "source": "PKIStatusInfo ::= SEQUENCE {\n    status        PKIStatus,\n    statusString  PKIFreeText     OPTIONAL,\n    failInfo      PKIFailureInfo  OPTIONAL  }",
@@ -18133,19 +18138,209 @@
     "optional": false,
     "default": null,
     "ref": null
-   },
-   {
-    "name": "revocationNotification",
-    "type": "(5)",
-    "tag": null,
-    "optional": false,
-    "default": null,
-    "ref": null
    }
   ],
   "source": "PKIStatus ::= INTEGER {\n    granted                (0),\n    -- when the PKIStatus contains the value zero a TimeStampToken, as\n       requested, is present.\n    grantedWithMods        (1),\n     -- when the PKIStatus contains the value one a TimeStampToken,\n       with modifications, is present.\n    rejection              (2),\n    waiting                (3),\n    revocationWarning      (4),\n     -- this message contains a warning that a revocation is\n     -- imminent\n    revocationNotification (5)",
   "usedBy": [
    "PKIXTSP.PKIStatusInfo"
+  ]
+ },
+ {
+  "id": "PKIXTSP.PKIFailureInfo",
+  "name": "PKIFailureInfo",
+  "kind": "BIT STRING",
+  "module": "PKIXTSP",
+  "rfc": 3161,
+  "section": "7",
+  "standard": "TSP",
+  "tag": null,
+  "fields": [],
+  "source": "PKIFailureInfo ::= BIT STRING {\n    badAlg               (0),\n      -- unrecognized or unsupported Algorithm Identifier\n    badRequest           (2),\n      -- transaction not permitted or supported\n    badDataFormat        (5),\n      -- the data submitted has the wrong format\n    timeNotAvailable    (14),\n      -- the TSA's time source is not available\n    unacceptedPolicy    (15),\n      -- the requested TSA policy is not supported by the TSA.\n    unacceptedExtension (16),\n      -- the requested extension is not supported by the TSA.\n    addInfoNotAvailable (17)\n      -- the additional information requested could not be understood\n      -- or is not available\n    systemFailure       (25)",
+  "usedBy": [
+   "PKIXTSP.PKIStatusInfo"
+  ]
+ },
+ {
+  "id": "TimeStampToken",
+  "name": "TimeStampToken",
+  "kind": "= ContentInfo",
+  "module": "PKIXTSP",
+  "rfc": 3161,
+  "section": "7",
+  "standard": "TSP",
+  "tag": null,
+  "fields": [
+   {
+    "name": "(alias)",
+    "type": "ContentInfo",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "targets": [
+     "ContentInfo"
+    ],
+    "ref": "ContentInfo"
+   }
+  ],
+  "source": "TimeStampToken ::= ContentInfo",
+  "usedBy": [
+   "ArchiveTimeStampToken",
+   "ContentTimestamp",
+   "ESCTimeStampToken",
+   "SignatureTimeStampToken",
+   "TimeStampResp",
+   "TimestampedCertsCRLs"
+  ]
+ },
+ {
+  "id": "TSTInfo",
+  "name": "TSTInfo",
+  "kind": "SEQUENCE",
+  "module": "PKIXTSP",
+  "rfc": 3161,
+  "section": "7",
+  "standard": "TSP",
+  "tag": null,
+  "fields": [
+   {
+    "name": "version",
+    "type": "INTEGER",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "policy",
+    "type": "TSAPolicyId",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "targets": [
+     "TSAPolicyId"
+    ],
+    "ref": "TSAPolicyId"
+   },
+   {
+    "name": "messageImprint",
+    "type": "MessageImprint",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "targets": [
+     "MessageImprint"
+    ],
+    "ref": "MessageImprint"
+   },
+   {
+    "name": "serialNumber",
+    "type": "INTEGER",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "genTime",
+    "type": "GeneralizedTime",
+    "tag": null,
+    "optional": false,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "accuracy",
+    "type": "Accuracy",
+    "tag": null,
+    "optional": true,
+    "default": null,
+    "targets": [
+     "Accuracy"
+    ],
+    "ref": "Accuracy"
+   },
+   {
+    "name": "ordering",
+    "type": "BOOLEAN",
+    "tag": null,
+    "optional": false,
+    "default": "FALSE",
+    "ref": null
+   },
+   {
+    "name": "nonce",
+    "type": "INTEGER",
+    "tag": null,
+    "optional": true,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "tsa",
+    "type": "GeneralName",
+    "tag": "[0]",
+    "optional": true,
+    "default": null,
+    "targets": [
+     "GeneralName"
+    ],
+    "ref": "GeneralName"
+   },
+   {
+    "name": "extensions",
+    "type": "Extensions",
+    "tag": "[1] IMPLICIT",
+    "optional": true,
+    "default": null,
+    "targets": [
+     "Extensions"
+    ],
+    "ref": "Extensions"
+   }
+  ],
+  "source": "TSTInfo ::= SEQUENCE  {\n    version                      INTEGER  { v1(1) },\n    policy                       TSAPolicyId,\n    messageImprint               MessageImprint,\n      -- MUST have the same value as the similar field in\n      -- TimeStampReq\n    serialNumber                 INTEGER,\n     -- Time-Stamping users MUST be ready to accommodate integers\n     -- up to 160 bits.\n    genTime                      GeneralizedTime,\n    accuracy                     Accuracy                 OPTIONAL,\n    ordering                     BOOLEAN             DEFAULT FALSE,\n    nonce                        INTEGER                  OPTIONAL,\n      -- MUST be present if the similar field was present\n      -- in TimeStampReq.  In that case it MUST have the same value.\n    tsa                          [0] GeneralName          OPTIONAL,\n    extensions                   [1] IMPLICIT Extensions  OPTIONAL   }",
+  "usedBy": [
+   "SignedData"
+  ]
+ },
+ {
+  "id": "Accuracy",
+  "name": "Accuracy",
+  "kind": "SEQUENCE",
+  "module": "PKIXTSP",
+  "rfc": 3161,
+  "section": "7",
+  "standard": "TSP",
+  "tag": null,
+  "fields": [
+   {
+    "name": "seconds",
+    "type": "INTEGER",
+    "tag": null,
+    "optional": true,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "millis",
+    "type": "INTEGER",
+    "tag": "[0]",
+    "optional": true,
+    "default": null,
+    "ref": null
+   },
+   {
+    "name": "micros",
+    "type": "INTEGER",
+    "tag": "[1]",
+    "optional": true,
+    "default": null,
+    "ref": null
+   }
+  ],
+  "source": "Accuracy ::= SEQUENCE {\n                seconds        INTEGER           OPTIONAL,\n                millis     [0] INTEGER  (1..999) OPTIONAL,\n                micros     [1] INTEGER  (1..999) OPTIONAL  }",
+  "usedBy": [
+   "TSTInfo"
   ]
  },
  {
@@ -24041,25 +24236,5 @@
   ],
   "source": "  ChangeSubjectName ::= SEQUENCE {\n      subject             Name OPTIONAL,\n      subjectAlt          GeneralNames OPTIONAL\n  }\n  (WITH COMPONENTS {..., subject PRESENT} |\n   WITH COMPONENTS {..., subjectAlt PRESENT} )",
   "usedBy": []
- },
- {
-  "id": "TimeStampToken",
-  "name": "TimeStampToken",
-  "kind": "EXTERNAL",
-  "stub": true,
-  "standard": "External",
-  "module": "PKIXTSP",
-  "rfc": null,
-  "section": null,
-  "fields": [],
-  "source": null,
-  "usedBy": [
-   "ArchiveTimeStampToken",
-   "ContentTimestamp",
-   "ESCTimeStampToken",
-   "SignatureTimeStampToken",
-   "TimeStampResp",
-   "TimestampedCertsCRLs"
-  ]
  }
 ]

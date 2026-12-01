@@ -6,6 +6,7 @@ classes, objects, object sets and values are skipped. Output mirrors the
 asn1tools dict shape: {module: {"imports": {...}, "types": {...}}}.
 """
 import re
+import sys
 
 TOKEN_RE = re.compile(r'''
     (?P<str>"[^"]*")
@@ -36,13 +37,14 @@ def strip_comments(text):
 
 
 def tokenize(text):
-    """Return (tokens, line_numbers)."""
+    """Return (tokens, line_numbers, columns)."""
     text = strip_comments(text)
-    toks, lines = [], []
+    toks, lines, cols = [], [], []
     for m in TOKEN_RE.finditer(text):
         toks.append(m.group())
         lines.append(text.count("\n", 0, m.start()))
-    return toks, lines
+        cols.append(m.start() - (text.rfind("\n", 0, m.start()) + 1))
+    return toks, lines, cols
 
 
 def balanced(toks, i):
@@ -245,7 +247,7 @@ class Parser:
 
 
 def parse_module(text):
-    toks, tlines = tokenize(text)
+    toks, tlines, tcols = tokenize(text)
     # header: Name [oid] DEFINITIONS ... ::= BEGIN
     try:
         di = toks.index("DEFINITIONS")
@@ -255,10 +257,11 @@ def parse_module(text):
     name = toks[0]
     body = toks[bi + 1:]
     blines = tlines[bi + 1:]
+    bcols = tcols[bi + 1:]
     # strip END
     if "END" in body:
         cut = len(body) - 1 - body[::-1].index("END")
-        body, blines = body[:cut], blines[:cut]
+        body, blines, bcols = body[:cut], blines[:cut], bcols[:cut]
     i = 0
     imports, exports = {}, None
     if i < len(body) and body[i] == "EXPORTS":
@@ -293,15 +296,28 @@ def parse_module(text):
     types = {}
     rest = body[i:]
     rlines = blines[i:]
+    rcols = bcols[i:]
     # positions of depth-0 ::=
-    depth, pos = 0, []
+    depth, pos, base = 0, [], None
+    ident = re.compile(r"[A-Z][A-Za-z0-9-]*$")
     for k, t in enumerate(rest):
         if t in "{([":
             depth += 1
         elif t in "})]":
             depth -= 1
-        elif t == "::=" and depth == 0:
-            pos.append(k)
+        elif t == "::=":
+            if depth == 0:
+                pos.append(k)
+                if base is None and k >= 1:
+                    base = rcols[k - 1]
+            elif (base is not None and k >= 1 and ident.match(rest[k - 1])
+                  and (k == 1 or rlines[k - 2] != rlines[k - 1])
+                  and rcols[k - 1] <= base):
+                # unbalanced braces in the source (e.g. RFC 3161 PKIFailureInfo)
+                print(f"warning: {name}: unbalanced braces before {rest[k - 1]}, resynchronised",
+                      file=sys.stderr)
+                depth = 0
+                pos.append(k)
     bounds = []
     for k in pos:
         s0 = k

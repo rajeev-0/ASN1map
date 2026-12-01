@@ -20,6 +20,7 @@ python3 -m http.server -d site   # serve locally
 - Custom, not `asn1tools`: it fails on the 2009-era object-class syntax in RFC 5911/5912/9810. Do not reintroduce it.
 - Extracts type assignments only; classes, objects, object sets and values are skipped. Parameterized args are kept as soft refs (`argrefs`, resolved only if they match a known type, never create stubs).
 - Assignment boundaries are found by the first token on the line containing a depth-0 `::=`, so a multi-line left-hand side can break it.
+- If a `::=` appears at brace depth > 0 on a line-initial identifier at or left of the module's base indent, the parser warns and resynchronises (RFC 3161 `PKIFailureInfo` has its closing `}` inside a comment).
 - Class-field types such as `CONTENT-TYPE.&id` carry `noref`. `build_graph.py` links them to the same-module alias type (`ContentType ::= CONTENT-TYPE.&id`) via `link_aliases`.
 
 ## Extraction quirks (`scripts/fetch_rfcs.py`)
